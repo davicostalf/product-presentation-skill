@@ -1,14 +1,14 @@
 ---
 name: product-presentation
-description: Plans and produces presentations of a product or prototype, from the script to the final delivery, including narrated demo videos that combine slides, continuous desktop and phone screen video of the live prototype, and a voice-over recorded by the presenter. Use when asked to create, review, or re-cut a product presentation or demo video, write a presentation script, build a storyboard, generate a teleprompter, or treat and sync a recorded narration with prototype screens.
+description: Plans and produces presentations of a product or prototype, from the script to the final delivery, including narrated demo videos that combine slides, continuous screen video of the live prototype (desktop, phone or both), and a voice-over recorded by the presenter. Use when asked to create, review, or re-cut a product presentation or demo video, write a presentation script, build a storyboard, generate a teleprompter, or treat and sync a recorded narration with prototype screens.
 license: MIT
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
 ---
 
 # Product presentation
 
-A product presentation shows something built in a prototype: slides for what is not screen, and recordings of the prototype, desktop and phone side by side, for what is experience. When the presentation is recorded, the presenter records their own voice and the video is assembled around it.
+A product presentation shows something built in a prototype: slides for what is not screen, and recordings of the prototype, on desktop, phone or both, for what is experience. When the presentation is recorded with voice, the presenter records their own voice and the video is assembled around it.
 
 Terms:
 - **Script:** the text to be spoken, split into sections and lines.
@@ -23,7 +23,9 @@ Each artifact has a single source; the others derive from it.
 | Script | one text file by sections (e.g. `script.json`) | generates the teleprompter, the slide notes and the storyboard lines |
 | Slides | one HTML file per slide, animations declared | blocks that are not prototype |
 | Storyboard | generated from the script + captures | review: one screen per spoken line, with the exact line under it |
-| Teleprompter | generated from the script (`scripts/teleprompter.py`) | recording the narration |
+| Teleprompter | generated from the script (`scripts/teleprompter.py`); only when the presenter speaks | recording the narration |
+| "In the prototype" script | the script plus a column with the action and the exact text to type | someone else presenting live |
+| Captions | derived from the script | watching without sound, when nobody presents |
 | Narration | the presenter's recording, treated and cut | timing base of the video |
 | Project guidelines | a living file with the requester's decisions | reference for every round |
 | Video | assembly of slides, captures and narration | delivery |
@@ -37,12 +39,12 @@ Run the recorded pipeline in an isolated Linux environment, never on the present
 
 The pipeline runs two browsers on virtual displays, screen encoders at high resolution and, for transcription, a speech model on the CPU. On a laptop this saturates the machine and can freeze it, and on macOS or Windows the virtual display and screen grabber (Xvfb, x11grab) do not exist. `scripts/check_env.sh` refuses to continue outside Linux and warns on low resources; if it does, tell the user to open a remote session instead of working around it.
 
-Planning steps (type, script, slides, storyboard) can run anywhere.
+Planning steps (model, script, slides, storyboard) can run anywhere.
 
 ## Workflow
 
-1. Pick the **presentation type**. See [references/presentation-types.md](references/presentation-types.md).
-2. Write the **script** in the type's format, following the script rules below.
+1. Answer the **three questions** and set the **dimensions** of the presentation. See [references/presentation-model.md](references/presentation-model.md).
+2. Write the **script** in the structure the model gives, following the script rules below.
 3. Prepare **slides** and the **prototype** for each line.
 4. Build the **storyboard** and iterate until approved.
 5. For a recorded delivery, follow [references/recorded-delivery.md](references/recorded-delivery.md): record the narration (ask for the lossless original), treat and cut the audio, capture and assemble, verify, export. Capture the prototype with the scripts in `scripts/` and obey [Prototype capture rules](#prototype-capture-rules).
@@ -51,7 +53,7 @@ Iterate on the storyboard, not on the video: changing text, screens or order the
 
 ## Script rules
 
-These apply to every type:
+These apply to every presentation:
 
 - **Write to be spoken.** It sounds like the presenter improvising, never like polished prose. Avoid:
   - hooks, punchlines and landing-page phrases;
@@ -74,7 +76,7 @@ These apply to every type:
 - **Language:** in a non-English video, use the local word when it is common (in Portuguese, "usuário", not "user"; "carrinho", not "cart"). Terms with no usual equivalent stay in the original.
 - **People's names** without an article when the language would add one (Portuguese: "Ana", not "a Ana").
 - **Neutral words for neutral ideas**, and no exaggeration.
-- **Cut to the time budget by tightening, not by removing ideas.** Count the words (about 120 per minute, so a 6-minute video is about 720 spoken words) and compare each block with the type's target length. When it is over, first remove what the screen already shows, then the repetition between consecutive lines, then filler; only after that a whole point.
+- **Cut to the time budget by tightening, not by removing ideas.** Count the words (about 120 per minute, so a 6-minute video is about 720 spoken words) and compare each block with the target length from the structure. When it is over, first remove what the screen already shows, then the repetition between consecutive lines, then filler; only after that a whole point.
 - **After recording**, bring back into the script what the presenter improved while speaking.
 - **Chapter titles, captions and on-screen descriptions** describe only what the screen shows, in the domain's words ("technical specifications", not "specs sheet"), and never narrate the pointer ("the cursor moves over…").
 
@@ -93,7 +95,7 @@ These apply to every type:
 - **One pointer vocabulary.** The whole video uses one pointer: a slide that shows a tap or a click draws the same `cursor.js` arrow and touch dot as the captures, not a different cursor.
 - **No single-word last lines.** No line of slide text ends with a single word. Use `text-wrap: pretty` for body text and `text-wrap: balance` for titles, and check every build state of the slide, since a line added later can leave a stray word.
 - **Short entrances.** A slide's illustration enters complete within about 1 s. Build steps exist only for a change that is the point of the slide, and come after a short natural beat, never held back for a distant word in the narration.
-- **Same title size across slide types** (covers, content slides, section covers).
+- **Same title size on every slide** (covers, content slides, section covers).
 - **Optical centering.** A block centered on a slide sits slightly above the mathematical center.
 - **Soft gradients get a noise layer**, or the video bands them (see [references/recorded-delivery.md](references/recorded-delivery.md), "Animated slides as video").
 - **Small UI drawings use whole pixels.** Half-pixel lines blur.

@@ -2,7 +2,7 @@
 
 [![Validate skill](https://github.com/davicostalf/product-presentation-skill/actions/workflows/validate.yml/badge.svg)](https://github.com/davicostalf/product-presentation-skill/actions/workflows/validate.yml)
 
-An [Agent Skill](https://agentskills.io) for planning and producing presentations of a product or prototype: script, slides, storyboard, and delivery, including narrated demo videos with desktop and phone screen recordings and a voice-over recorded by the presenter.
+An [Agent Skill](https://agentskills.io) for planning and producing presentations of a product or prototype: script, slides, storyboard, and delivery, including narrated demo videos with screen recordings of the prototype (desktop, phone or both) and a voice-over recorded by the presenter.
 
 ## What's inside
 
@@ -10,7 +10,7 @@ An [Agent Skill](https://agentskills.io) for planning and producing presentation
 skills/product-presentation/
 ├── SKILL.md                         # workflow, script rules, slides, storyboard, sync, capture rules, common mistakes
 ├── references/
-│   ├── presentation-types.md        # sequences and rules per presentation type
+│   ├── presentation-model.md        # structure, three questions, dimensions and worked examples
 │   ├── recorded-delivery.md         # narration, teleprompter, audio, one take to lines, capture, animated slides, assembly, verification
 │   └── review-checklist.md          # final pass: contrast, fidelity, pointer, overlays, wrapping, sync, narration, loudness
 ├── scripts/

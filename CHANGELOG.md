@@ -2,6 +2,23 @@
 
 Notable changes to the skill. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-16
+
+### Added
+
+- `references/presentation-model.md`: a default problem-to-solution structure, three questions to answer before the script (audience, what they decide or do, what they remember), seven dimensions (delivery, length, layout, who presents, what is shown, comparison, stage) and two worked examples (5-8 minutes recorded; 30-40 seconds with no voice comparing two alternatives).
+- Artifacts for who presents: an "In the prototype" script for someone else presenting live, and captions when nobody presents.
+
+### Changed
+
+- Workflow step 1 is now answering the three questions and setting the dimensions; the intro and the description no longer assume desktop and phone together.
+- The teleprompter is only for a presenter who speaks.
+
+### Removed
+
+- `references/presentation-types.md`: the single "product proposal" type is now an example in the model.
+- IDEAS.md entries the model implements: presentation at the center with live and recorded delivery, initial interview, key messages, conceptual flow presentation, landing page video.
+
 ## [0.6.0] - 2026-11-27
 
 From a narrated video whose problems showed only when watching the final result: a gray data bar lost against the background, slide drawings that drifted from the prototype, a different cursor on a slide, actions under an attachment preview, a narration false start left in, illustrations held back for distant words, and single-word last lines.
