@@ -14,10 +14,13 @@ skills/product-presentation/
 │   ├── recorded-delivery.md         # narration, teleprompter, audio, one take to lines, capture, animated slides, assembly, verification
 │   └── review-checklist.md          # final pass: contrast, fidelity, pointer, overlays, wrapping, sync, narration, loudness
 ├── scripts/
-│   ├── check_env.sh                 # is real capture possible here?
+│   ├── check_env.sh                 # is real capture possible here? (macOS or Linux, headless by default; --x11 for the alternative)
 │   ├── cursor.js                    # injected pointer (arrow / touch dot) + glide, click, type, scroll
-│   ├── record.mjs                   # one scenario -> video (Xvfb + Chromium + ffmpeg; phone = 390x844 iframe host)
+│   ├── record.mjs                   # one scenario -> video (headless Chromium screencast by default, x11 on Linux; phone = 390x844 iframe host)
 │   ├── run_pair.sh                  # desktop and phone in parallel (pair)
+│   ├── phone_host.mjs               # shared helper: phone host page and init scripts
+│   ├── capture_storyboard.mjs       # storyboard from the live prototype: one frame per line, one offline HTML, text check
+│   ├── storyboard-example.mjs       # example storyboard scenario
 │   ├── compose.py                   # pair (side by side on the flat background), desktop alone or phone alone
 │   ├── scenario-example.mjs         # cue-driven example scenario
 │   ├── scenario-slide-example.mjs   # live slide recording
@@ -33,12 +36,15 @@ skills/product-presentation/
     ├── reference-frame.png          # target composition (1920x1080)
     ├── teleprompter.html            # template that teleprompter.py fills
     ├── placeholder-store.html       # neutral page to test the scripts
+    ├── example-script.json          # example script for the storyboard
     └── example-*.json               # example words, phrases and cues
 ```
 
 ## Where to run
 
-Plan anywhere. Record and assemble in a remote Claude Code session (Claude Code on the web) or a Linux container/VM with 4+ CPUs and 8+ GB RAM, not on your own computer: the pipeline runs two browsers, screen encoders and a speech model, and can freeze a laptop. `scripts/check_env.sh` checks the machine first.
+Plan anywhere. Record on your own computer, macOS or Linux, headless by default (`record.mjs --capture screencast`: the DevTools screencast of Playwright's Chromium, no display needed). `scripts/check_env.sh` checks the machine first (`--x11` for the Linux x11 alternative); Windows is not supported.
+
+A remote Claude Code session or a Linux container/VM with 4+ CPUs and 8+ GB RAM is an option for a weak machine. A remote session does not notify when it finishes and can stall on a question nobody sees, and its network can block the download of the speech model (transcribe locally then). On a constrained machine, record the sides one after the other and use a small transcription model.
 
 ## Install
 

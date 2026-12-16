@@ -32,12 +32,14 @@ Each artifact has a single source; the others derive from it.
 
 ## Where to run
 
-Run the recorded pipeline in an isolated Linux environment, never on the presenter's own computer:
+Record on the presenter's computer, on macOS or Linux, headless. `scripts/record.mjs` captures with `--capture screencast` by default: Playwright's Chromium in headless mode, recorded with the DevTools screencast, no display needed. `scripts/check_env.sh` checks this default; `scripts/check_env.sh --x11` checks the alternative (Linux, Xvfb and x11grab). Windows is not supported; `check_env.sh` says so.
 
-- **Preferred:** a remote Claude Code session (Claude Code on the web, or any cloud session), with the prototype repository attached. The person follows from the app and receives the files there.
-- **Also fine:** a Linux container or VM with at least 4 CPUs and 8 GB of RAM.
+Running remotely is an option for a weak machine, not a requirement: a remote Claude Code session (Claude Code on the web, or any cloud session) with the prototype repository attached, or a Linux container or VM with at least 4 CPUs and 8 GB of RAM. Remote limits:
 
-The pipeline runs two browsers on virtual displays, screen encoders at high resolution and, for transcription, a speech model on the CPU. On a laptop this saturates the machine and can freeze it, and on macOS or Windows the virtual display and screen grabber (Xvfb, x11grab) do not exist. `scripts/check_env.sh` refuses to continue outside Linux and warns on low resources; if it does, tell the user to open a remote session instead of working around it.
+- A remote session does not notify when it finishes, and can stall on a question nobody sees.
+- Its network can block the download of the speech model; transcribe locally then.
+
+On a constrained machine, record the sides one after the other and use a small transcription model (`--model small`).
 
 Planning steps (model, script, slides, storyboard) can run anywhere.
 
@@ -97,11 +99,19 @@ Narration examples:
 
 ## Storyboard
 
-- One frame per spoken line (a sentence or part of one), with the exact line under it and a label describing the screen.
+- One frame per spoken line (or per element of its `parts`), with the exact line under it and a label describing the screen.
 - Frames follow the layout: one screen for `desktop` or `phone`, both side by side for `pair`.
 - Animated slides get one frame per animation state, on the line where that state enters.
 - Automatic check: the text of all frames, concatenated, equals the script.
 - Images embedded, in a single file that opens offline.
+
+`scripts/capture_storyboard.mjs` builds it from the live prototype or HTML experiment in headless Chromium. It takes the script (`--script`), a scenario whose `frame(ctx, info)` brings the prototype to the state of each frame (`--scenario`), the prototype (`--url`) and the output (`--out`), with `--layout desktop|phone|pair` and `--frame 1080|1440`. The worked example, with its command, is `scripts/storyboard-example.mjs` on `assets/example-script.json`. It also:
+
+- reads the written HTML back and compares the concatenated captions with the script word for word, exiting 1 on a difference; `--check-html FILE --script script.json` rechecks an edited HTML;
+- hides the prototype's own tools (`--hide`);
+- holds a transient state (a loading skeleton, a typing indicator) for the shot: `--clock` plus `ctx.hold(ms)` right after the action and `ctx.release()`;
+- scrolls with `ctx.scrollTo(locator)` so the element rests below a sticky header, and `--css` pins a header that collapses on scroll;
+- checks the size of every image.
 
 ## Slides
 
@@ -149,7 +159,7 @@ These apply to the storyboard and to any recorded or rehearsed delivery.
 Non-negotiable for every video that shows a prototype. Use the scripts; do not improvise a capture pipeline. The phone rules (4, 5 and "On the phone, touch only" in Sync and pacing) apply when the layout includes the phone: `phone` or `pair`.
 
 1. **Continuous video of the real interaction.** The prototype segments are screen video of the live prototype running: typing, clicks, scrolls, page transitions, loading states, all happening in real time. Never build them from screenshots or storyboard frames, and never as a slideshow or pan-and-zoom over stills. The storyboard's still frames are for review only.
-2. **A visible pointer, injected into the page.** Scripted and headless browsers draw no cursor, and the screen grabber is run without one, so the pointer must be part of the page: `scripts/cursor.js` injects a small arrow on desktop and a translucent touch dot on the phone. It glides on eased curves (never jumps) and plays a press animation on every click. Point near a target, never resting on an element with a hover action.
+2. **A visible pointer, injected into the page.** Scripted and headless browsers draw no cursor, and the capture draws none either, so the pointer must be part of the page: `scripts/cursor.js` injects a small arrow on desktop and a translucent touch dot on the phone. It glides on eased curves (never jumps) and plays a press animation on every click. Point near a target, never resting on an element with a hover action.
 3. **Composition by layout.** The layout is `desktop` (default), `phone` or `pair`. The background, when there is one, is flat light (`#F2F3F5` by default). **No** extra container, card, border or drop shadow around the screens, and no device mockup beyond the phone frame, in any layout.
 
    | Layout | Frame | Record | Compose |
@@ -168,17 +178,21 @@ Non-negotiable for every video that shows a prototype. Use the scripts; do not i
    The phone slot has the aspect of a 390x844 CSS px screen, so the phone clip is scaled whole, never cropped or stretched. The phone screen's corner radius is 47 px at 1080p (63 at 1440p), the 44 px safe-area corner of the prototype. `scripts/compose.py` produces exactly this. [assets/reference-frame.png](assets/reference-frame.png) is the `pair` look, rendered from a neutral placeholder page: match it.
 4. **The phone is a real phone width.** The phone take shows the prototype in an iframe of exactly 390x844 CSS px (configurable) inside a host page, so it lays out as on a real phone, not at the 500 px Chromium minimum window width. Only the iframe rect is captured. Scenarios drive the prototype through `ctx.app` (a frame locator on the phone), never through `page` (the host).
 5. **Phone safe areas.** The composition rounds the phone screen's corners and draws a bezel, and real phones have a status area and a home indicator. On the phone, keep interactive elements and key content out of the rounded corners (44 px radius) and out of the top (47 px) and bottom (34 px) safe areas. The prototype should honor `env(safe-area-inset-top/bottom)` or the `--safe-area-inset-top` / `--safe-area-inset-bottom` custom properties that the host page sets. `scripts/record.mjs` logs a `SAFE-AREA` warning for every interactive element that touches those zones; fix the prototype (or the scenario) and record again.
-6. **Stop if the environment cannot capture.** Run `scripts/check_env.sh` first. If a virtual display (Xvfb), Chromium with Playwright or ffmpeg is missing, stop and tell the user exactly what is missing and how to install it. Never fall back to stills silently, and never deliver a slideshow as if it were a demo.
+6. **Stop if the environment cannot capture.** Run `scripts/check_env.sh` first (`--x11` for the x11 capture). If Node, Playwright with its Chromium or ffmpeg with libx264 is missing (and, for `--capture x11` only, Xvfb or x11grab), stop and tell the user exactly what is missing and how to install it. Never fall back to stills silently, and never deliver a slideshow as if it were a demo.
 7. **The prototype's own tools never show.** A state panel, a debug or settings button, a native tooltip from the capture's own markup: hide them with `record.mjs --hide '<selectors>'`.
 8. **Words never come before the screen** and the prototype never acts while an attachment preview is up (see Sync and pacing).
+9. **The browser is headless Playwright Chromium.** The automated browser is always headless and always Playwright's test Chromium (`CHROME_PATH`, or Playwright's default), never an installed desktop Chrome. Capture is `--capture screencast` by default; `--capture x11` (Xvfb + headed Chromium + x11grab, Linux only) is the alternative for what must render in a real window. `record.mjs` checks the final pixel size and logs it.
 
 | Script | Does |
 |---|---|
-| `scripts/check_env.sh` | verifies Xvfb, ffmpeg, Node, Playwright, Chromium, Pillow; lists what is missing |
+| `scripts/check_env.sh` | verifies what the default headless capture needs (macOS or Linux, Node, Playwright and its Chromium, ffmpeg with libx264, Pillow); `--x11` adds Xvfb and x11grab; lists what is missing |
 | `scripts/cursor.js` | injectable pointer overlay (arrow, or touch dot inside the phone iframe) and a Node API: glide, click, type, scroll |
-| `scripts/record.mjs` | records one scenario on Xvfb + headed Chromium + ffmpeg (`--mode desktop`, or `phone` through a 390x844 iframe host page with safe-area insets and a safe-area check) |
+| `scripts/record.mjs` | records one scenario as continuous video, headless by default (`--capture screencast`; `x11` on Linux), `--mode desktop` (`--frame 1080\|1440` for a full-screen take) or `phone` through a 390x844 iframe host page with safe-area insets and a safe-area check; verifies the final pixel size |
 | `scripts/run_pair.sh` | records desktop and phone in parallel on the same clock, for `pair` |
 | `scripts/compose.py` | cuts the clips at time zero and composes them for the layout: `pair` (both, side by side on the flat background), `desktop` alone (full frame) or `phone` alone (centered), at 1080p or 1440p |
+| `scripts/phone_host.mjs` | shared helper of `record.mjs` and `capture_storyboard.mjs`: the phone host page and the init scripts (not run on its own) |
+| `scripts/capture_storyboard.mjs` | builds the storyboard from the live prototype: one frame per line, one offline HTML, with the text check |
+| `scripts/storyboard-example.mjs` | example storyboard scenario, with `assets/example-script.json` |
 | `scripts/scenario-example.mjs` | cue-driven example scenario: open, glide, type, click, wait for load, scroll |
 | `scripts/scenario-slide-example.mjs` | records an animated slide live |
 | `scripts/teleprompter.py` | builds the teleprompter page from the script (`assets/teleprompter.html`): Pace and Voice modes, countdown, mirror |
@@ -188,7 +202,7 @@ Non-negotiable for every video that shows a prototype. Use the scripts; do not i
 | `scripts/cues.py` | turns word timestamps and named phrases into the cue list that drives a scenario |
 | `scripts/treat_audio.sh` | light voice treatment and loudness normalization |
 | `scripts/cut_audio.py` | cuts at energy minima with short fades; remaps timings |
-| `scripts/render_slide_video.mjs` | renders an animated slide as video, frame by frame on the absolute video clock |
+| `scripts/render_slide_video.mjs` | renders an animated slide as video, frame by frame on the absolute video clock, in headless Playwright Chromium |
 
 `assets/placeholder-store.html` is a neutral page to try the scripts on before touching the real prototype.
 
@@ -198,6 +212,7 @@ Fix these in the prototype, not in the edit:
 
 - **A solid band under the phone's status area**, as an installed web app has, so content scrolls beneath it instead of under the clock and battery.
 - **Visible in-between states.** Loading results, applying a filter, a suggestion being typed: each shows a brief, readable state (a progress line, dimmed results, a typing indicator). A screen that swaps instantly reads as a cut in the video.
+- **Custom dropdowns and date pickers.** Headless capture does not render native `<select>` lists or date pickers; use custom ones, or record with `--capture x11` on Linux.
 
 ## Common mistakes
 
@@ -233,6 +248,7 @@ Fix these in the prototype, not in the edit:
 - **Mixed tenses:** "she will open the cart" beside "she opens", or the stage ("we could", "this would") in the verb instead of once in the framing.
 - **Presenter and character mixed:** "I add it to my cart" inside the story, or "she" in the framing.
 - **Script never read aloud:** sentences that read well on the page and that nobody would say.
+- **Headed or desktop browser:** automation run in a visible window or in the installed Chrome instead of headless Playwright Chromium.
 - **Silent fallback:** capture tooling missing and the video built from stills anyway. Stop and report instead.
 
 ## Watch before handing off

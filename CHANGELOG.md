@@ -8,6 +8,10 @@ Notable changes to the skill. Format based on [Keep a Changelog](https://keepach
 
 - `references/presentation-model.md`: a default problem-to-solution structure, three questions to answer before the script (audience, what they decide or do, what they remember), seven dimensions (delivery, length, layout, who presents, what is shown, comparison, stage) and two worked examples (5-8 minutes recorded; 30-40 seconds with no voice comparing two alternatives).
 - `scripts/compose.py`: one-side outputs (`--desktop` alone fills the frame, `--phone` alone is centered on the flat background) and `--trim` to override the automatic trim of the x11 strip.
+- `scripts/record.mjs --capture screencast` (default): headless Chromium recorded with the DevTools screencast, no display; `--frame 1080|1440` for a full-screen desktop take and `--shot-format jpeg|png`. The final pixel size is checked.
+- `scripts/capture_storyboard.mjs` and `scripts/storyboard-example.mjs`: the storyboard built from the live prototype, one frame per line or part, one offline HTML, with the automatic text check (`--check-html` rechecks an edited file), `--hide`, `--clock` with `ctx.hold()`/`ctx.release()`, `ctx.scrollTo`, `--css` and an image size check.
+- `assets/example-script.json` and `scripts/phone_host.mjs` (the phone host shared by `record.mjs` and `capture_storyboard.mjs`).
+- Rule for the prototype: custom dropdowns and date pickers, since headless capture does not render native ones; a browser rule: always headless, always Playwright's Chromium.
 - Artifacts for who presents: an "In the prototype" script for someone else presenting live, and captions when nobody presents.
 
 ### Changed
@@ -17,6 +21,8 @@ Notable changes to the skill. Format based on [Keep a Changelog](https://keepach
 - Common mistakes: narrating the click, mixed tenses, presenter and character mixed, script never read aloud.
 - Workflow step 1 is now answering the three questions and setting the dimensions; the intro and the description no longer assume desktop and phone together.
 - Composition is set by the layout (`desktop`, `phone` or `pair`): the "Fixed composition" rule is "Composition by layout" with a table; the mirror rule, "Mismatched sides", the storyboard frames, the review checklist and the recorded-delivery assembly and verification apply to `pair` only; phone-specific rules apply when the layout includes the phone.
+- "Where to run": recording runs on the presenter's macOS or Linux computer, headless, by default; remote is an option for a weak machine, with its limits stated. `check_env.sh` accepts macOS and checks the default (`--x11` for the alternative); `run_pair.sh` and the capture rules describe both capture modes; `render_slide_video.mjs` has no `google-chrome` fallback.
+- The Storyboard section documents `capture_storyboard.mjs`.
 - The teleprompter is only for a presenter who speaks.
 
 ### Removed

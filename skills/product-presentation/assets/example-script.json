@@ -1,0 +1,41 @@
+{
+  "title": "Desk chair search (example storyboard)",
+  "sections": [
+    {
+      "id": "intro",
+      "title": "The store",
+      "lines": [
+        {
+          "text": "Imagine Sam, who works from home and needs a new desk chair, opening the store's home page.",
+          "screen": "Home page of the store, popular products",
+          "parts": [
+            "Imagine Sam, who works from home and needs a new desk chair,",
+            "opening the store's home page."
+          ]
+        },
+        {
+          "text": "Sam looks for a wooden desk chair.",
+          "screen": "Search field focused, text typed"
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "title": "Searching",
+      "lines": [
+        {
+          "text": "The store starts looking, and placeholders show that the results are on their way.",
+          "screen": "Searching, loading placeholders"
+        },
+        {
+          "text": "A moment later the results arrive, with a question that helps Sam narrow them down.",
+          "screen": "Results with the question and the options"
+        },
+        {
+          "text": "Sam compares a few chairs before choosing one.",
+          "screen": "Results list, scrolled"
+        }
+      ]
+    }
+  ]
+}

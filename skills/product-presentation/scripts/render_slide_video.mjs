@@ -34,9 +34,10 @@
 //     --fps N          output frame rate (default 30)
 //     --crf N          x264 quality (default 16, preset slow)
 //     --settle MS      wait after load before the first frame (default 600)
-//     --chrome PATH    browser executable (default: env CHROME_PATH, else Playwright's Chromium, else google-chrome)
+//     --chrome PATH    browser executable (default: env CHROME_PATH, else Playwright's own Chromium; always headless)
 //
-// Dependencies: Node 18+, Playwright (npm i -g playwright, or in the project), a Chromium/Chrome, ffmpeg.
+// Dependencies: Node 18+, Playwright (npm i -g playwright, or in the project; NODE_PATH is honoured) with its Chromium
+// (npx playwright install chromium) or CHROME_PATH, ffmpeg.
 import { createRequire } from 'node:module';
 import { execSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -76,13 +77,12 @@ const url = /^(https?|file):/.test(target) ? target : (() => {
 
 let chromium;
 try { ({ chromium } = await import('playwright')); } catch {
-  try { chromium = createRequire(import.meta.url)(execSync('npm root -g').toString().trim() + '/playwright').chromium; }
+  try { const req = createRequire(import.meta.url); try { chromium = req('playwright').chromium; } catch { chromium = req(execSync('npm root -g').toString().trim() + '/playwright').chromium; } }
   catch { console.error('render_slide_video.mjs: Playwright not found (npm i -g playwright)'); process.exit(1); }
 }
 let browser;
-for (const exe of [opt.chrome || undefined, undefined, '/usr/bin/google-chrome']) {
-  try { browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] }); break; } catch (e) { if (exe === '/usr/bin/google-chrome') throw e; }
-}
+try { browser = await chromium.launch({ headless: true, executablePath: opt.chrome || undefined, args: ['--no-sandbox'] }); }
+catch (e) { console.error('render_slide_video.mjs: could not start headless Chromium: ' + e.message.split('\n')[0] + '. Run: npx playwright install chromium (or pass --chrome PATH / set CHROME_PATH).'); process.exit(1); }
 
 const page = await browser.newPage({ viewport: { width: LW, height: LH }, deviceScaleFactor: W / LW });
 await page.goto(url);
