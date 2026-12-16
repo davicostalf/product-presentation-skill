@@ -73,7 +73,7 @@ These apply to every presentation:
 - **One action per clause, in sequence**, joined by "and" or "then", never one nested inside another.
 - **What is already on screen comes before what is new.** The sentence starts on the element the viewer just saw and ends on the new information.
 - **Explain every new term the first time it is said.** A word the audience has not heard before, or one used with a specific meaning in this proposal (a new concept, a renamed action, a label invented for the product), gets a one-sentence definition right after it, in plain words, before the video relies on it. The rule covers what is read as well as what is heard: a product term that cannot be avoided in slide text, a title or a label gets its one-sentence explanation the first time it appears, in the narration or on the slide.
-- **Say what it does, not its technical name**, in everything the audience reads or hears (narration, slide text, title, subtitle, labels). "Finds the cause of a drop" over "root-cause analysis module". A title names the thing and the subtitle says what it is. On-screen titles are self-contained: none depends on its neighbour ("do the same", "for another reason", "also").
+- **Say what it does, not its technical name**, in everything the audience reads or hears (narration, slide text, title, subtitle, labels). "Finds chairs that fit the room" over "semantic retrieval module". A title names the thing and the subtitle says what it is. On-screen titles are self-contained: none depends on its neighbour ("do the same", "for another reason", "also").
 - **No colons in narration.** A colon is a written pause; spoken, it either disappears or sounds like reading. Join with "and", "that", "because", or split into two sentences.
 - **Natural connectors** between ideas, so nothing sounds cut off.
 - **Claim only what the screen shows** and what has been checked. Every action shown is spoken, and everything spoken appears.
@@ -126,8 +126,8 @@ These apply to the storyboard and to any recorded or rehearsed delivery.
 - Nothing stays on screen for less than 3 s.
 - **Slide elements:** the illustration is on screen, complete, within about 1 s of the slide appearing (see "Short entrances" in Slides); only a build step that is the point of the slide waits, and then for a short beat, not for a distant word.
 - **The screen never moves on before the line ends.** A scroll, an opening or a click that leads to the next point starts about 0.3 s after the last word of the current line. If it does not fit, lengthen the gap between the lines; never advance the action into the line.
-- **Multi-step actions follow the words.** Each step lands on the word that names it: the menu opens on "creates a task", the option is clicked on "chooses the initiative". Time the steps from word timestamps inside each line (transcribe each per-line file). A popover stays open until the word that resolves it.
-- **Realistic processing.** An agent or an analysis loads for a believable time (seconds), never instantly. Start it early enough, in the tail of the previous line, that the result is on screen when the narration describes it.
+- **Multi-step actions follow the words.** Each step lands on the word that names it: the filter panel opens on "under 200", the option is chosen on "oak". Time the steps from word timestamps inside each line (transcribe each per-line file). A popover stays open until the word that resolves it.
+- **Realistic processing.** Search results or a recommendation load for a believable time (seconds), never instantly. Start it early enough, in the tail of the previous line, that the result is on screen when the narration describes it.
 - **Scroll targets clear sticky headers.** A heading scrolled into view rests below the sticky header and any gradient or fade under it, never beneath.
 - With a field filled in, a short pause before submitting.
 - **Attachments** (photo, document) appear once, centered over both screens blurred and frozen. The image is the same one shown in the field and in the result.
@@ -189,7 +189,7 @@ Non-negotiable for every video that shows a prototype. Use the scripts; do not i
 Fix these in the prototype, not in the edit:
 
 - **A solid band under the phone's status area**, as an installed web app has, so content scrolls beneath it instead of under the clock and battery.
-- **Visible in-between states.** Loading, applying a filter, an agent typing: each shows a brief, readable state (a progress line, dimmed results, a typing indicator). A screen that swaps instantly reads as a cut in the video.
+- **Visible in-between states.** Loading results, applying a filter, a suggestion being typed: each shows a brief, readable state (a progress line, dimmed results, a typing indicator). A screen that swaps instantly reads as a cut in the video.
 
 ## Common mistakes
 
@@ -202,7 +202,7 @@ Fix these in the prototype, not in the edit:
 - **Resting on hover targets:** the pointer parked on an element that reveals actions, or a path that crosses truncated text and raises a tooltip, or a tooltip over an open popover.
 - **Moving before the line ends:** the screen scrolls, opens or clicks into the next point while the current line is still being said.
 - **Steps all on one beat:** a multi-step action done before its words, instead of each step on the word that names it.
-- **Instant loading:** an analysis that appears with no processing time, or that is still loading when the narration describes it.
+- **Instant loading:** results that appear with no processing time, or that are still loading when the narration describes it.
 - **Heading under the header:** a scroll target that rests beneath the sticky header or its fade.
 - **Stale illustration:** a slide that still shows the interface as it was before a prototype change.
 - **Technical names on screen:** a title or label with the internal name of the thing, or a title that only makes sense next to the previous slide.
