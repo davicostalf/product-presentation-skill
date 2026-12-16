@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
-"""compose.py - put the desktop clip and the phone clip side by side on a flat background.
+"""compose.py - compose the desktop clip and the phone clip: side by side, or either one alone.
 
-The composition is fixed on purpose. Flat light background (#F2F3F5 by default), the desktop
+Three outputs, chosen by which inputs you pass:
+  --desktop and --phone   PAIR: both on a flat background, side by side (the composition below)
+  --desktop only          DESKTOP ALONE: the desktop take as the whole frame
+  --phone only            PHONE ALONE: the phone screen centered on the flat background
+
+PAIR. The composition is fixed on purpose. Flat light background (#F2F3F5 by default), the desktop
 window on the left and the phone on the right, vertically centered, together filling most of
 the frame. The desktop has slightly rounded corners, the phone a rounded device frame (a thin
 dark bezel). NOTHING else: no card, panel, border or drop shadow around the screens, no laptop
@@ -20,22 +25,39 @@ is 0.4622, 555x1200 is 0.4625): the clip is scaled to the slot as a whole, not c
 edges of the prototype stay visible. One phone CSS px is 1.067 slot px at 1080p (1.423 at 1440p),
 so the 44 px corner radius of the prototype's safe area becomes the 47 (63) px mask below.
 
-Inputs are the raw recordings from record.mjs (desktop 16:10; phone: the exact iframe rect, 780x1688
-at scale 2). Each clip is cut at scenario time 0 (found from the red marker record.mjs shows before
-the scenario starts) so the two stay in sync. The desktop clip is trimmed of the 2 px strip Chromium
-leaves at the right/bottom edge, scaled with lanczos and masked; the phone clip needs no trim and is
-scaled to the slot as is. Audio is not handled here; add it when assembling.
+DESKTOP ALONE. The take fills the whole frame (1920x1080, or 2560x1440 with --height 1440): no
+background margin, no rounded corners, no bezel. The input must be 16:9 (within 1%), i.e. recorded
+with `record.mjs --frame 1080|1440` (or --width/--height of a 16:9 size); otherwise compose.py stops and
+says so. It is cut at the marker, trimmed of the strip when the capture has one, and scaled with
+lanczos to the frame (a 1080p or 1440p take is not resampled at all when its size already matches).
+
+PHONE ALONE. The phone screen at the same size as in the pair (416x900 at 1080p, 555x1200 at 1440p),
+with the same corner radius and bezel, centered horizontally and vertically on the flat background.
+
+Inputs are the raw recordings from record.mjs (desktop: any size in a pair, 16:9 alone; phone: the exact
+iframe rect, 780x1688 at scale 2). Each clip is cut at scenario time 0 (found from the red marker
+record.mjs shows before the scenario starts) so the two stay in sync. The 2 px strip: Chromium leaves a
+2 px strip at the right/bottom edge of an x11 capture and none in a headless screencast, so the desktop
+clip is trimmed by 2 px only when it has one. How it is decided (override with --trim N): the
+<clip>.json that record.mjs writes next to the clip says which capture made it (x11: 2, screencast: 0);
+without that file, a pair keeps trimming 2 px as before, and a desktop alone trims 2 px only when the
+input is not exactly 16:9 (a clip of exactly 1920x1080 or 2560x1440 has no strip). Then the clip is
+scaled with lanczos and masked (pair); the phone clip needs no trim and is scaled to the slot as is.
+Audio is not handled here; add it when assembling.
 
 Usage:
-  python3 compose.py --desktop desktop.mkv --phone phone.mkv --out demo.mp4 [--height 1080]
+  python3 compose.py --desktop desktop.mkv --phone phone.mkv --out demo.mp4 [--height 1080]   # pair
+  python3 compose.py --desktop desktop.mkv --out demo.mp4 [--height 1080]                      # desktop alone
+  python3 compose.py --phone phone.mkv --out demo.mp4 [--height 1080]                          # phone alone
   python3 compose.py ... --still 3.5 frame.png        # also save the composite frame at 3.5 s
 Options:
   --height {1080,1440}   frame height (default 1080; 1440 gives 2560x1440; any multiple of 9 works)
-  --bg HEX               background color (default F2F3F5)
+  --bg HEX               background color (default F2F3F5); not used by a desktop alone
   --bezel N              phone bezel thickness at 1080p, 0 = none (default 6)
+  --trim N               px cut from the right/bottom of the desktop clip (default: automatic, see above)
   --start S              start S seconds after scenario time 0 (default 0)
-  --duration S           length in seconds (default: as long as both clips allow)
-  --no-marker            clips have no red marker: start both at 0
+  --duration S           length in seconds (default: as long as the clips allow)
+  --no-marker            clips have no red marker: start at 0
   --crf N / --preset P   x264 settings (default 14 / veryfast for reviews; the final export is --crf 16 --preset slow)
   --still T OUT.png      write the composite frame at time T (seconds) to OUT.png
 
@@ -122,14 +144,38 @@ def layout(height):
     return sc(DESK), sc(PHONE), int(round(R_DESK * s)), int(round(R_PHONE * s)), s
 
 
+def sidecar_capture(path):
+    """'x11' / 'screencast' from the <clip>.json record.mjs writes next to the clip; None if there is none."""
+    try:
+        with open(os.path.splitext(path)[0] + ".json", encoding="utf-8") as f:
+            return json.load(f).get("capture")
+    except (OSError, ValueError):
+        return None
+
+
+def desktop_trim(path, size, pair, forced):
+    """px to cut from the right/bottom of the desktop clip (see the docstring)."""
+    if forced is not None:
+        return forced
+    cap = sidecar_capture(path)
+    if cap == "screencast":
+        return 0
+    if cap == "x11":
+        return TRIM
+    if pair:
+        return TRIM
+    return 0 if size[0] * 9 == size[1] * 16 else TRIM
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--desktop", required=True)
-    ap.add_argument("--phone", required=True)
+    ap.add_argument("--desktop")
+    ap.add_argument("--phone")
     ap.add_argument("--out", required=True)
     ap.add_argument("--height", type=int, default=1080)
     ap.add_argument("--bg", default="F2F3F5")
     ap.add_argument("--bezel", type=float, default=6)
+    ap.add_argument("--trim", type=int, default=None)
     ap.add_argument("--start", type=float, default=0.0)
     ap.add_argument("--duration", type=float, default=None)
     ap.add_argument("--no-marker", action="store_true")
@@ -139,70 +185,107 @@ def main():
     a = ap.parse_args()
 
     need("ffmpeg"); need("ffprobe")
+    if not (a.desktop or a.phone):
+        die("pass --desktop, --phone or both")
     for f in (a.desktop, a.phone):
-        if not os.path.exists(f):
+        if f and not os.path.exists(f):
             die(f"input not found: {f}")
     if a.height % 9:
         die("--height must be a multiple of 9 so the frame is exactly 16:9")
     H = a.height
     W = H * 16 // 9
+    pair = bool(a.desktop and a.phone)
     (dx, dy, dw, dh), (px, py, pw, ph), rd, rp, s = layout(H)
     bz = int(round(a.bezel * s))
     bg = a.bg.lstrip("#")
+    if a.phone and not a.desktop:   # phone alone: centered on the frame, same size as in the pair
+        px, py = (W - pw) // 2, (H - ph) // 2
 
-    if a.no_marker:
-        t0d = t0p = 0.0
-    else:
-        t0d, t0p = marker_end(a.desktop), marker_end(a.phone)
-        for name, t in (("desktop", t0d), ("phone", t0p)):
+    inputs = [f for f in (a.desktop, a.phone) if f]
+    t0 = {}
+    for name, f in (("desktop", a.desktop), ("phone", a.phone)):
+        if not f:
+            continue
+        if a.no_marker:
+            t0[name] = 0.0
+        else:
+            t = marker_end(f)
             if t is None:
                 die(f"no red start marker found in the {name} clip. Record with record.mjs, or pass --no-marker.")
-    cw, ch = probe_size(a.phone)
-    if abs(cw / ch - PHONE_ASPECT) / PHONE_ASPECT > 0.01:
-        print(f"compose.py: warning: phone clip is {cw}x{ch} (aspect {cw / ch:.4f}), not 390:844 ({PHONE_ASPECT:.4f}); "
-              "it will be stretched. Record it with record.mjs --mode phone (default --device 390x844).", file=sys.stderr)
-    t0d += a.start
-    t0p += a.start
-    room = min(probe_duration(a.desktop) - t0d, probe_duration(a.phone) - t0p)
+            t0[name] = t
+        t0[name] += a.start
+
+    trim = 0
+    if a.desktop:
+        size = probe_size(a.desktop)
+        trim = desktop_trim(a.desktop, size, pair, a.trim)
+        if not pair:
+            cw_, ch_ = size[0] - trim, size[1] - trim
+            if abs(cw_ / ch_ - 16 / 9) / (16 / 9) > 0.01:
+                die(f"the desktop clip is {size[0]}x{size[1]}, not 16:9: a desktop alone fills the whole frame. "
+                    "Record it with: node record.mjs --mode desktop --frame 1080 (or --frame 1440).")
+    if a.phone:
+        cw, ch = probe_size(a.phone)
+        if abs(cw / ch - PHONE_ASPECT) / PHONE_ASPECT > 0.01:
+            print(f"compose.py: warning: phone clip is {cw}x{ch} (aspect {cw / ch:.4f}), not 390:844 ({PHONE_ASPECT:.4f}); "
+                  "it will be stretched. Record it with record.mjs --mode phone (default --device 390x844).", file=sys.stderr)
+    room = min(probe_duration(f) - t0[n] for n, f in (("desktop", a.desktop), ("phone", a.phone)) if f)
     if room <= 0.1:
         die("clips are shorter than the requested start")
     dur = min(a.duration, room) if a.duration else room
 
     tmp = tempfile.mkdtemp(prefix="compose-")
     try:
-        md, mp, bzp = (os.path.join(tmp, n) for n in ("md.png", "mp.png", "bz.png"))
-        rounded_mask(md, dw, dh, rd)
-        rounded_mask(mp, pw, ph, rp)
-        if bz:
-            bezel_image(bzp, pw + 2 * bz, ph + 2 * bz, rp + bz, (22, 23, 26, 255))
+        def head(i, t):
+            return f"[{i}:v]trim=start={t:.4f}:duration={dur + 1:.4f},setpts=PTS-STARTPTS,fps={FPS},"
 
-        def clip(i, t0, w, h, exact=False):
-            head = f"[{i}:v]trim=start={t0:.4f}:duration={dur + 1:.4f},setpts=PTS-STARTPTS,fps={FPS},"
-            if exact:   # phone: the clip IS the screen; scale it whole, never crop an edge off
-                return head + f"scale={w}:{h}:flags=lanczos,format=yuva420p"
-            return (head + f"crop=iw-{TRIM}:ih-{TRIM}:0:0,scale={w + 4}:{h + 4}:force_original_aspect_ratio=increase:flags=lanczos,"
+        def desk_clip(i, w, h):   # pair: scaled over the slot and cropped to it, ready for the rounded mask
+            c = f"crop=iw-{trim}:ih-{trim}:0:0," if trim else ""
+            return (head(i, t0["desktop"]) + c + f"scale={w + 4}:{h + 4}:force_original_aspect_ratio=increase:flags=lanczos,"
                     f"crop={w}:{h}:exact=1,format=yuva420p")
+
+        def phone_clip(i):   # the clip IS the screen; scale it whole, never crop an edge off
+            return head(i, t0["phone"]) + f"scale={pw}:{ph}:flags=lanczos,format=yuva420p"
+
         loop = ["-loop", "1", "-framerate", str(FPS)]
-        cmd = ["ffmpeg", "-loglevel", "error", "-y",
-               "-f", "lavfi", "-i", f"color=c=0x{bg}:s={W}x{H}:r={FPS}",       # 0 flat background
-               "-i", a.desktop, "-i", a.phone,                                  # 1, 2
-               *loop, "-i", md, *loop, "-i", mp]                                # 3, 4
-        if bz:
-            cmd += [*loop, "-i", bzp]                                           # 5
-        fc = [clip(1, t0d, dw, dh) + "[dc]", clip(2, t0p, pw, ph, exact=True) + "[pc]",
-              "[3:v]format=gray[md]", "[4:v]format=gray[mp]",
-              "[dc][md]alphamerge[dk]", "[pc][mp]alphamerge[ph]",
-              f"[0:v][dk]overlay={dx}:{dy}:format=auto[a]"]
-        if bz:
-            fc += [f"[a][5:v]overlay={px - bz}:{py - bz}:format=auto[b]", f"[b][ph]overlay={px}:{py}:format=auto,format=yuv420p[o]"]
+        base = ["ffmpeg", "-loglevel", "error", "-y"]
+        tail = ["-map", "[o]", "-t", f"{dur:.3f}", "-r", str(FPS), "-c:v", "libx264", "-preset", a.preset, "-crf", a.crf,
+                "-pix_fmt", "yuv420p", "-an", a.out]
+        if a.desktop and not a.phone:
+            # desktop alone: the whole frame, no margin, no corners, no bezel
+            c = f"crop=iw-{trim}:ih-{trim}:0:0," if trim else ""
+            fc = head(0, t0["desktop"]) + c + f"scale={W}:{H}:flags=lanczos,format=yuv420p[o]"
+            cmd = base + ["-i", a.desktop, "-filter_complex", fc] + tail
+            what = f"desktop alone {W}x{H}, trim {trim} px"
         else:
-            fc += [f"[a][ph]overlay={px}:{py}:format=auto,format=yuv420p[o]"]
-        cmd += ["-filter_complex", ";".join(fc), "-map", "[o]", "-t", f"{dur:.3f}", "-r", str(FPS),
-                "-c:v", "libx264", "-preset", a.preset, "-crf", a.crf, "-pix_fmt", "yuv420p", "-an", a.out]
+            md, mp, bzp = (os.path.join(tmp, n) for n in ("md.png", "mp.png", "bz.png"))
+            rounded_mask(mp, pw, ph, rp)
+            if bz:
+                bezel_image(bzp, pw + 2 * bz, ph + 2 * bz, rp + bz, (22, 23, 26, 255))
+            cmd = base + ["-f", "lavfi", "-i", f"color=c=0x{bg}:s={W}x{H}:r={FPS}"]          # 0 flat background
+            fc, last, n = [], "[0:v]", 1
+            if pair:
+                rounded_mask(md, dw, dh, rd)
+                cmd += ["-i", a.desktop, "-i", a.phone, *loop, "-i", md, *loop, "-i", mp]       # 1 desktop, 2 phone, 3 mask d, 4 mask p
+                fc += [desk_clip(1, dw, dh) + "[dc]", phone_clip(2) + "[pc]", "[3:v]format=gray[md]", "[4:v]format=gray[mp]",
+                       "[dc][md]alphamerge[dk]", "[pc][mp]alphamerge[ph]", f"[0:v][dk]overlay={dx}:{dy}:format=auto[a]"]
+                last, n = "[a]", 5
+            else:
+                cmd += ["-i", a.phone, *loop, "-i", mp]                                          # 1 phone, 2 mask p
+                fc += [phone_clip(1) + "[pc]", "[2:v]format=gray[mp]", "[pc][mp]alphamerge[ph]"]
+                n = 3
+            if bz:
+                cmd += [*loop, "-i", bzp]
+                fc += [f"{last}[{n}:v]overlay={px - bz}:{py - bz}:format=auto[b]", f"[b][ph]overlay={px}:{py}:format=auto,format=yuv420p[o]"]
+            else:
+                fc += [f"{last}[ph]overlay={px}:{py}:format=auto,format=yuv420p[o]"]
+            cmd += ["-filter_complex", ";".join(fc)] + tail
+            what = (f"desktop {dw}x{dh}@({dx},{dy}), phone {pw}x{ph}@({px},{py})" if pair
+                    else f"phone alone {pw}x{ph}@({px},{py})")
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode:
             die("ffmpeg failed:\n" + r.stderr[-1500:], 1)
-        print(f"composed {a.out}: {W}x{H}, {dur:.2f}s, desktop {dw}x{dh}@({dx},{dy}), phone {pw}x{ph}@({px},{py})")
+        print(f"composed {a.out}: {W}x{H}, {dur:.2f}s, {what}")
         if a.still:
             t, outpng = float(a.still[0]), a.still[1]
             r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{t:.3f}", "-i", a.out, "-frames:v", "1", outpng],

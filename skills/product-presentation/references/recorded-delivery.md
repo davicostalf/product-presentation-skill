@@ -53,19 +53,23 @@ When the presenter recorded the whole script in one continuous take, `scripts/sp
 
 ### Capture rules and pipeline
 
-The rules in SKILL.md ("Prototype capture rules") apply in full: the prototype parts are continuous screen video of the live interaction, with an injected pointer, on the fixed flat composition, and capture stops with a clear message if the environment cannot do it.
+The rules in SKILL.md ("Prototype capture rules") apply in full: the prototype parts are continuous screen video of the live interaction, with an injected pointer, in the composition of the layout (`desktop`, `phone` or `pair`), and capture stops with a clear message if the environment cannot do it.
 
 - **Always screen video, never stills.** Typing, clicks, scrolls, page transitions and loading states are recorded as they happen. A video built from screenshots or storyboard frames is a failed delivery.
-- **Run remotely:** in a remote Claude Code session or a Linux container/VM (4+ CPUs, 8+ GB RAM), never on the presenter's computer. On constrained machines record desktop and phone one after the other instead of in parallel, and use a small transcription model (`--model small`).
-- **Check the environment first:** `scripts/check_env.sh`. Missing Xvfb, Chromium/Playwright or ffmpeg means stop and tell the user.
+- **Run where the machine can take it.** On the presenter's computer (macOS or Linux), headless, by default; a remote Claude Code session or a Linux container/VM (4+ CPUs, 8+ GB RAM) is an option for a weak machine. A remote session does not notify when it finishes and can stall on a question nobody sees, and its network can block the speech-model download (transcribe locally then). On constrained machines record the sides one after the other instead of in parallel, and use a small transcription model (`--model small`).
+- **Check the environment first:** `scripts/check_env.sh` (`--x11` for the x11 capture). Missing Node, Playwright with its Chromium or ffmpeg with libx264 (Xvfb only for x11) means stop and tell the user. Windows is not supported.
+- **Capture mode and browser.** `record.mjs` defaults to `--capture screencast`: headless Playwright Chromium recorded with the DevTools screencast (frames are timestamped and ffmpeg builds a constant-rate video from them), no display needed, with the final pixel size checked and logged. `--capture x11` (Linux only: Xvfb, headed Chromium, ffmpeg x11grab) is the alternative for what must render in a real window, such as native `<select>` lists and date pickers, which headless does not draw. The browser is always Playwright's test Chromium (`CHROME_PATH` or its default), never an installed desktop Chrome.
 - **Pointer:** injected by `scripts/cursor.js` (headless and scripted browsers draw none). Arrow on desktop, translucent dot on phone, eased glides, press animation, resting near targets and never on hover-action elements.
 - **Pipeline, per case:**
   1. Cues: `scripts/transcribe.py` on the cut narration, then `scripts/cues.py` with named phrases. Use `--advance` so the screen shows the thing 0.3-0.8 s before the words.
   2. Scenario: copy `scripts/scenario-example.mjs`, adapt selectors and text. The scenario acts on cues: pointer moves before the cue, the press lands on it, it waits for loading to finish. Open the page with `ctx.open(url)` and locate elements with `ctx.app` (`app.locator(...)`, `app.getByRole(...)`): on the phone `app` is a frame locator for the prototype iframe, on desktop it is the page.
-  3. Record: `scripts/run_pair.sh scenario.mjs URL out cues.json` (desktop and phone in parallel) or `scripts/record.mjs` for one clip. Each clip starts with a red marker that fixes time zero. Read the `SAFE-AREA` warnings in `out/phone.log` and `out/phone.json` (see Phone capture below).
-  4. Compose: `scripts/compose.py --desktop ... --phone ... --out ... --height 1440` (or 1080).
-- **Composition:** flat `#F2F3F5` background, desktop left and phone right with a rounded phone frame, no cards, borders or shadows. 1920x1080: desktop 1336x835 at (50, 122), phone 416x900 at (1440, 90), phone corner radius 47. 2560x1440: desktop 1781x1113 at (67, 163), phone 555x1200 at (1920, 120), radius 63. The phone slot has the 390:844 aspect of the captured screen, so the clip is scaled whole with no crop. Target look: `assets/reference-frame.png`.
+  3. Record: `scripts/run_pair.sh scenario.mjs URL out cues.json` (`pair`: desktop and phone in parallel) or `scripts/record.mjs` for one clip (`--mode desktop --frame 1080|1440` for a `desktop` take, `--mode phone`). Each clip starts with a red marker that fixes time zero. Read the `SAFE-AREA` warnings in `out/phone.log` and `out/phone.json` (see Phone capture below).
+  4. Compose, by layout: `scripts/compose.py --desktop ... --phone ... --out ... --height 1440` (`pair`), `--desktop ...` alone (`desktop`: the take fills the frame) or `--phone ...` alone (`phone`: centered on the flat background); `--height 1080` for 1080p. `--trim N` overrides the automatic trim of the x11 strip.
+- **Composition by layout.** `desktop` alone: the take fills the frame (1920x1080 or 2560x1440), no background margin, no rounded corners. `phone` alone: the phone screen, 416x900 at 1080p or 555x1200 at 1440p, with the same corner radius and bezel as in the pair, centered on the flat `#F2F3F5` background. `pair`: flat `#F2F3F5` background, desktop left and phone right with a rounded phone frame, no cards, borders or shadows. 1920x1080: desktop 1336x835 at (50, 122), phone 416x900 at (1440, 90), phone corner radius 47. 2560x1440: desktop 1781x1113 at (67, 163), phone 555x1200 at (1920, 120), radius 63. The phone slot has the 390:844 aspect of the captured screen, so the clip is scaled whole with no crop. Target look of `pair`: `assets/reference-frame.png`.
+
 ### Phone capture
+
+The rest of this section applies when the layout includes the phone (`phone` or `pair`).
 
 - **Real width.** The prototype runs in an iframe of 390x844 CSS px (`--device WxH` to change it) inside a host page: flat background, iframe centered, window of at least 500 px (the Chromium minimum). ffmpeg records exactly the iframe rect in screen pixels (780x1688 at scale 2), so layout, media queries and the 2-column grids are those of a 390 px phone. The prototype must allow framing (no `X-Frame-Options` / CSP `frame-ancestors` that rejects the host); for a local dev server that is the default.
 - **Pointer.** The touch dot is injected into the iframe's own document (`cursor.js`, option `where: 'frames'`), so it follows Playwright's mouse, shows the press and ripple, and is clipped at the screen edge. Targets are located with `ctx.app` (frame locator), and `pointer.pointTo/click/scroll` work in host coordinates automatically. `ctx.device` is the iframe rect `{ x, y, w, h }` in host CSS px, for parking the pointer.
@@ -94,7 +98,7 @@ Slides with a slowly moving background (soft gradient blobs drifting with CSS `@
 
 - **Record once, at the final resolution** (e.g. 1440p). Smaller versions are downscaled from the same material.
 - **Final resolution end to end.** For a 1440p delivery every source is 1440p or better: slides rendered at 1440p (device scale factor 4/3 for a 1920 layout), the prototype captured at 2x (`record.mjs --scale 2`) and downscaled with lanczos by `compose.py`, never a 1080p capture scaled up.
-- **Desktop and phone in parallel**, on two virtual displays, on the same clock.
+- **For `pair`, desktop and phone in parallel**, on the same clock (two browsers, and two virtual displays in x11 mode).
 - **Record per segment inside each case** (search, results, cart), keeping the encoded segments. A prototype change re-records only the affected segment.
 - **Fix sync in the edit.** When an action lands late, insert a room-tone pause in the audio before the sentence and a freeze of the same length in the video right after the action. Do not re-record for this.
 - **Assemble from parts** encoded separately and joined without re-encoding. Never one huge filter graph.
@@ -107,7 +111,7 @@ Slides with a slowly moving background (soft gradient blobs drifting with CSS `@
 - Check that the video moves: frames from different seconds of a prototype segment must differ (pointer in a new place, text typed, page changed). A segment where frames repeat is a slideshow.
 - Probes in the page during capture (e.g. log every 50 ms whether any hover button is visible), to prove what the eye cannot see in thumbnails.
 - Before handing off, go through [review-checklist.md](review-checklist.md) with the full video at 1x and a frame every second.
-- Look at the contact sheet of every clip before delivering it, never only at a sample, and check on it: the hand over clickable elements on desktop, no hover on the phone, no prototype tools on screen, both sides making the same choices and ending on the same action.
+- Look at the contact sheet of every clip before delivering it, never only at a sample, and check on it: the hand over clickable elements on desktop, no hover on the phone, no prototype tools on screen and, for `pair`, both sides making the same choices and ending on the same action.
 - Sensitive points:
   - screen loaded before the narration mentions it;
   - case covers holding through the case intro;

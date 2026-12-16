@@ -1,14 +1,28 @@
 #!/usr/bin/env bash
 # check_env.sh - verify the machine can do REAL screen capture of a prototype.
 #
-# Checks: Linux (refuses macOS/Windows: run remotely), CPUs and RAM (warns), Xvfb (virtual display), ffmpeg with x11grab + libx264, Node 18+,
-# Playwright, a Chromium binary, Python 3 with Pillow (compose.py), numpy (cut_audio.py).
+# Default (headless screencast, what record.mjs does by default): macOS or Linux, CPUs and RAM (warns
+# below 4 CPUs / 8 GB), Node 18+, Playwright and a Chromium binary (CHROME_PATH or Playwright's own),
+# ffmpeg with libx264, Python 3 with Pillow (compose.py), numpy and faster-whisper (optional, audio).
+# --x11: additionally the x11 capture mode (record.mjs --capture x11): Linux, Xvfb (virtual display) and
+# ffmpeg with x11grab.
 # Exits 0 when everything needed for capture is present, 1 otherwise, and prints what is missing.
+# Windows and other systems are not supported: run the pipeline on macOS or Linux.
 #
-# If this fails, STOP and tell the user what is missing. Do not fall back to screenshots.
+# If this fails, STOP and tell the user what is missing. Do not fall back to screenshots: the prototype
+# segments are continuous screen video, never stills.
 #
-# Usage: bash check_env.sh
+# Usage: bash check_env.sh [--x11]
 # Dependencies: bash, coreutils.
+
+x11=0
+for a in "$@"; do
+  case "$a" in
+    --x11) x11=1 ;;
+    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "check_env.sh: unknown option $a (use --x11)"; exit 2 ;;
+  esac
+done
 
 missing=0
 ok()   { printf '  ok       %s\n' "$1"; }
@@ -17,24 +31,40 @@ warn() { printf '  optional %s\n           %s\n' "$1" "$2"; }
 
 echo "Machine"
 os=$(uname -s)
-if [ "$os" != "Linux" ]; then
-  miss "Linux ($os found)" "run the recorded pipeline in a remote Claude Code session or a Linux container/VM; Xvfb and x11grab do not exist on $os, and the pipeline can freeze a personal computer"
-else
-  cpus=$(nproc 2>/dev/null || echo 0)
-  mem_gb=$(awk '/MemTotal/{printf "%d", $2/1048576}' /proc/meminfo 2>/dev/null || echo 0)
+case "$os" in
+  Linux)
+    cpus=$(nproc 2>/dev/null || echo 0)
+    mem_gb=$(awk '/MemTotal/{printf "%d", $2/1048576}' /proc/meminfo 2>/dev/null || echo 0)
+    ;;
+  Darwin)
+    cpus=$(sysctl -n hw.ncpu 2>/dev/null || echo 0)
+    mem_gb=$(( $(sysctl -n hw.memsize 2>/dev/null || echo 0) / 1073741824 ))
+    ;;
+  *)
+    miss "macOS or Linux ($os found)" "run the recorded pipeline on macOS or Linux (a remote Claude Code session or a Linux container works); this system is not supported"
+    cpus=""
+    ;;
+esac
+if [ -n "${cpus:-}" ]; then
+  ok "$os"
   [ "$cpus" -ge 4 ] && ok "$cpus CPUs" || warn "$cpus CPUs" "4+ recommended; record desktop and phone one after the other"
   [ "$mem_gb" -ge 8 ] && ok "${mem_gb} GB RAM" || warn "${mem_gb} GB RAM" "8+ GB recommended; use a small transcription model"
 fi
 
 echo "Capture requirements"
-command -v Xvfb >/dev/null && ok "Xvfb" || miss "Xvfb (virtual display)" "apt-get install -y xvfb"
+if [ "$x11" -eq 1 ]; then
+  [ "$os" = "Linux" ] && ok "Linux (x11 capture)" || miss "Linux for --capture x11 ($os found)" "use the default screencast capture, or run the x11 capture on Linux"
+  command -v Xvfb >/dev/null && ok "Xvfb" || miss "Xvfb (virtual display)" "apt-get install -y xvfb"
+fi
 
 if command -v ffmpeg >/dev/null; then
   ok "ffmpeg"
-  ffmpeg -hide_banner -devices 2>/dev/null | grep -q x11grab && ok "ffmpeg x11grab" || miss "ffmpeg x11grab device" "install an ffmpeg build with x11grab (apt-get install -y ffmpeg)"
-  ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 && ok "ffmpeg libx264" || miss "ffmpeg libx264 encoder" "install an ffmpeg build with libx264"
+  ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 && ok "ffmpeg libx264" || miss "ffmpeg libx264 encoder" "install an ffmpeg build with libx264 (macOS: brew install ffmpeg; Linux: apt-get install -y ffmpeg)"
+  if [ "$x11" -eq 1 ]; then
+    ffmpeg -hide_banner -devices 2>/dev/null | grep -q x11grab && ok "ffmpeg x11grab" || miss "ffmpeg x11grab device" "install an ffmpeg build with x11grab (apt-get install -y ffmpeg)"
+  fi
 else
-  miss "ffmpeg" "apt-get install -y ffmpeg"
+  miss "ffmpeg" "macOS: brew install ffmpeg; Linux: apt-get install -y ffmpeg"
 fi
 
 if command -v node >/dev/null; then
@@ -67,6 +97,6 @@ else
 fi
 
 echo
-if [ "$missing" -eq 0 ]; then echo "READY: real capture is possible."; exit 0; fi
+if [ "$missing" -eq 0 ]; then echo "READY: real capture is possible$([ "$x11" -eq 1 ] && echo ' (x11 mode)')."; exit 0; fi
 echo "NOT READY: the items above are missing. Tell the user. Do NOT substitute screenshots for video."
 exit 1

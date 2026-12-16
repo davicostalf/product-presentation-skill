@@ -2,6 +2,34 @@
 
 Notable changes to the skill. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-16
+
+### Added
+
+- `references/presentation-model.md`: a default problem-to-solution structure, three questions to answer before the script (audience, what they decide or do, what they remember), seven dimensions (delivery, length, layout, who presents, what is shown, comparison, stage) and two worked examples (5-8 minutes recorded; 30-40 seconds with no voice comparing two alternatives).
+- `scripts/compose.py`: one-side outputs (`--desktop` alone fills the frame, `--phone` alone is centered on the flat background) and `--trim` to override the automatic trim of the x11 strip.
+- `scripts/record.mjs --capture screencast` (default): headless Chromium recorded with the DevTools screencast, no display; `--frame 1080|1440` for a full-screen desktop take and `--shot-format jpeg|png`. The final pixel size is checked.
+- `scripts/capture_storyboard.mjs` and `scripts/storyboard-example.mjs`: the storyboard built from the live prototype, one frame per line or part, one offline HTML, with the automatic text check (`--check-html` rechecks an edited file), `--hide`, `--clock` with `ctx.hold()`/`ctx.release()`, `ctx.scrollTo`, `--css` and an image size check.
+- `assets/example-script.json` and `scripts/phone_host.mjs` (the phone host shared by `record.mjs` and `capture_storyboard.mjs`).
+- Rule for the prototype: custom dropdowns and date pickers, since headless capture does not render native ones; a browser rule: always headless, always Playwright's Chromium.
+- Artifacts for who presents: an "In the prototype" script for someone else presenting live, and captions when nobody presents.
+
+### Changed
+
+- Script rules: narrate the intent and the result, not the click or the container; "say where to look" applies only when the screen does not make it obvious; the verb of an action is the person's intent, not the interface operation; present tense for everything on screen with the stage said once in the framing; presenter in the first person and the person in the story in the third; read the whole script aloud before releasing the teleprompter (also a step in the Workflow). Examples in these rules use the placeholder store, with a table of avoid and prefer sentences.
+- Examples in Sync and pacing, "What the prototype needs before capture", the technical-name rule and the instant-loading mistake use the placeholder store (filters, search results, suggestions) instead of internal-product ones.
+- Common mistakes: narrating the click, mixed tenses, presenter and character mixed, script never read aloud.
+- Workflow step 1 is now answering the three questions and setting the dimensions; the intro and the description no longer assume desktop and phone together.
+- Composition is set by the layout (`desktop`, `phone` or `pair`): the "Fixed composition" rule is "Composition by layout" with a table; the mirror rule, "Mismatched sides", the storyboard frames, the review checklist and the recorded-delivery assembly and verification apply to `pair` only; phone-specific rules apply when the layout includes the phone.
+- "Where to run": recording runs on the presenter's macOS or Linux computer, headless, by default; remote is an option for a weak machine, with its limits stated. `check_env.sh` accepts macOS and checks the default (`--x11` for the alternative); `run_pair.sh` and the capture rules describe both capture modes; `render_slide_video.mjs` has no `google-chrome` fallback.
+- The Storyboard section documents `capture_storyboard.mjs`.
+- The teleprompter is only for a presenter who speaks.
+
+### Removed
+
+- `references/presentation-types.md`: the single "product proposal" type is now an example in the model.
+- IDEAS.md entries the model implements: presentation at the center with live and recorded delivery, initial interview, key messages, conceptual flow presentation, landing page video.
+
 ## [0.6.0] - 2026-11-27
 
 From a narrated video whose problems showed only when watching the final result: a gray data bar lost against the background, slide drawings that drifted from the prototype, a different cursor on a slide, actions under an attachment preview, a narration false start left in, illustrations held back for distant words, and single-word last lines.

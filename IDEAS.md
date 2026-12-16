@@ -2,20 +2,6 @@
 
 Proposals under consideration. Nothing here is a commitment: an approved idea becomes a change to the skill and an entry in the changelog.
 
-## Structure
-
-- **Product presentation at the center, recording as a delivery mode.** Organize as presentation (types, script, slides, prototype demo), rehearsal (storyboard) and delivery, live or recorded. The live mode would cover presenter notes, screen order and the prototype prepared in each state.
-
-## New types
-
-- **Conceptual flow or journey presentation.** No working prototype: the flow or journey told in steps, with diagrams or static screens.
-- **Landing page video.** 30–90 seconds, no presenter or recipient; opens with the benefit, captions for watching without sound, a closing call to action; usually no context slides.
-
-## Before the script
-
-- **Initial interview.** Gather goal, audience, key points and data before picking the type and writing. Source: freeCodeCamp article on Claude Code + Marp.
-- **3–4 key messages.** Define what the audience should remember, test the script against them and repeat them in the closing. Sources: Y Combinator Demo Day guide; Duarte (Resonate).
-
 ## Script
 
 - **Coverage derived from changes.** When the demo shows a round of changes, list what changed (diff or product changelog) and make sure each item appears in the script. Source: `jaobrown/demo-changes`.
