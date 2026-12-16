@@ -11,6 +11,8 @@ Notable changes to the skill. Format based on [Keep a Changelog](https://keepach
 
 ### Changed
 
+- Script rules: narrate the intent and the result, not the click or the container; "say where to look" applies only when the screen does not make it obvious; the verb of an action is the person's intent, not the interface operation; present tense for everything on screen with the stage said once in the framing; presenter in the first person and the person in the story in the third; read the whole script aloud before releasing the teleprompter (also a step in the Workflow). Examples in these rules use the placeholder store, with a table of avoid and prefer sentences.
+- Common mistakes: narrating the click, mixed tenses, presenter and character mixed, script never read aloud.
 - Workflow step 1 is now answering the three questions and setting the dimensions; the intro and the description no longer assume desktop and phone together.
 - The teleprompter is only for a presenter who speaks.
 

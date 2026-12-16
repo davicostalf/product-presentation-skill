@@ -45,9 +45,10 @@ Planning steps (model, script, slides, storyboard) can run anywhere.
 
 1. Answer the **three questions** and set the **dimensions** of the presentation. See [references/presentation-model.md](references/presentation-model.md).
 2. Write the **script** in the structure the model gives, following the script rules below.
-3. Prepare **slides** and the **prototype** for each line.
-4. Build the **storyboard** and iterate until approved.
-5. For a recorded delivery, follow [references/recorded-delivery.md](references/recorded-delivery.md): record the narration (ask for the lossless original), treat and cut the audio, capture and assemble, verify, export. Capture the prototype with the scripts in `scripts/` and obey [Prototype capture rules](#prototype-capture-rules).
+3. **Read the script aloud**, or simulate reading it, and rewrite every sentence nobody would say.
+4. Prepare **slides** and the **prototype** for each line.
+5. Build the **storyboard** and iterate until approved.
+6. For a recorded delivery, follow [references/recorded-delivery.md](references/recorded-delivery.md): record the narration (ask for the lossless original), treat and cut the audio, capture and assemble, verify, export. Capture the prototype with the scripts in `scripts/` and obey [Prototype capture rules](#prototype-capture-rules).
 
 Iterate on the storyboard, not on the video: changing text, screens or order there costs minutes. Record the narration only after the storyboard is approved, so a script change never forces a re-recording.
 
@@ -61,9 +62,13 @@ These apply to every presentation:
   - sentences with a parenthetical pause in the middle.
 
   Put the main clause first and the explanation after it.
-- **Write for the ear, not the page.** The viewer hears each sentence once while looking at something else. Prefer the noun to the pronoun, name what "the two" or "this" refers to, say where to look before what is there, and keep the connectors explicit. A few more words are fine when they save the listener from reconstructing the sentence; filler is not.
-- **Narrate an action in the order it happens on screen**, with the verb of what the person does: first where they go, then what they ask for or click ("the merchant opens the metric menu and asks to analyze the CTR"). Never compress a step into an adverbial ("analyzes the CTR straight from the metric menu").
-- **Who acts comes before what happens.** Subject and action verb first; no passive voice and no verb turned into a noun ("the merchant creates the task", not "the task creation is done"). An opening time clause is fine when it names who acts ("when the merchant opens the finding, they see…"); an impersonal one is not ("on opening the finding, …").
+- **Write for the ear, not the page.** The viewer hears each sentence once while looking at something else. Prefer the noun to the pronoun, name what "the two" or "this" refers to, say where to look before what is there only when the screen does not make it obvious (a small detail, a number), never to name containers, and keep the connectors explicit. A few more words are fine when they save the listener from reconstructing the sentence; filler is not.
+- **Narrate the intent and the result, not the click.** The screen already shows the click. Name no container ("in the list", "on the card") and use no interface-operating verb ("I tap", "I type", "I click") when the screen shows the action. Speak as the person would to a colleague.
+- **Narrate an action in the order it happens on screen**, with the verb of what the person means to do, not the interface operation: first where they go, then what they ask for ("she looks for a desk chair under 200"). Never compress a step into an adverbial ("she finds the chair straight from the filter").
+- **Who acts comes before what happens.** Subject and action verb first; no passive voice and no verb turned into a noun ("the shopper adds the chair to the cart", not "the addition of the chair is done"). An opening time clause is fine when it names who acts ("when the shopper opens the cart, she sees…"); an impersonal one is not ("on opening the cart, …").
+- **Present tense for everything on screen,** a vision of the future included ("she opens the cart and sees when it arrives", not "she will open"). The stage appears once, in the framing ("we are exploring…"), never in the verb tense.
+- **The presenter is "I" or "we" in the framing; the person in the story is a character in the third person** ("imagine a shopper who needs a desk chair; she opens the shop…"). The two never mix in one sentence.
+- **Read the whole script aloud, or simulate reading it, before releasing the teleprompter,** and rewrite every sentence nobody would say.
 - **No preamble before the content** ("the title says it all:", "it's worth noting that", "the interesting part is").
 - **One action per clause, in sequence**, joined by "and" or "then", never one nested inside another.
 - **What is already on screen comes before what is new.** The sentence starts on the element the viewer just saw and ends on the new information.
@@ -79,6 +84,16 @@ These apply to every presentation:
 - **Cut to the time budget by tightening, not by removing ideas.** Count the words (about 120 per minute, so a 6-minute video is about 720 spoken words) and compare each block with the target length from the structure. When it is over, first remove what the screen already shows, then the repetition between consecutive lines, then filler; only after that a whole point.
 - **After recording**, bring back into the script what the presenter improved while speaking.
 - **Chapter titles, captions and on-screen descriptions** describe only what the screen shows, in the domain's words ("technical specifications", not "specs sheet"), and never narrate the pointer ("the cursor moves over…").
+
+Narration examples:
+
+| Avoid | Prefer |
+|---|---|
+| On the results page, in the second card, I click Add to cart | She picks the oak chair and adds it to her cart |
+| In the list, I tap the filter and type 200 | She narrows it to chairs under 200 |
+| In the search field I type "wooden desk chair" and press Search | She looks for a wooden desk chair |
+| Seamlessly, effortlessly, she glides to the perfect chair | She finds a chair she likes in two steps |
+| Chairs, filtered, under 200, oak, done | She narrows it to oak chairs under 200 and gets six results |
 
 ## Storyboard
 
@@ -206,6 +221,10 @@ Fix these in the prototype, not in the edit:
 - **Held-back illustrations:** a slide illustration built piece by piece to wait for distant words, instead of entering complete within about 1 s.
 - **Narration left rough:** a false start, a restart with slightly different words or a long silence inside a line, left in the video because only a contact sheet of line starts was reviewed. Run `split_lines.py` and watch the video at 1x.
 - **Mismatched sides:** desktop picks one thing and the phone another, or one side does an extra step.
+- **Narrating the click:** "in the list", "on the card", "I tap", "I click", over an action the screen already shows.
+- **Mixed tenses:** "she will open the cart" beside "she opens", or the stage ("we could", "this would") in the verb instead of once in the framing.
+- **Presenter and character mixed:** "I add it to my cart" inside the story, or "she" in the framing.
+- **Script never read aloud:** sentences that read well on the page and that nobody would say.
 - **Silent fallback:** capture tooling missing and the video built from stills anyway. Stop and report instead.
 
 ## Watch before handing off
