@@ -10,7 +10,7 @@ The final pass before handing a recorded video off. Watch the whole video at 1x 
 - Overlays
 - Text wrapping
 - Sync
-- Phone and desktop
+- Layout
 - Narration
 - Loudness
 
@@ -50,10 +50,11 @@ The final pass before handing a recorded video off. Watch the whole video at 1x 
 - [ ] A slide's illustration is complete within about 1 s; nothing is held back for a distant word.
 - [ ] Nothing stays on screen for less than 3 s; a 2 to 3 s pause sits between a line and a slide or section change.
 
-## Phone and desktop
+## Layout
 
-- [ ] Both sides make the same choices and end on the same action, neither does an extra step.
-- [ ] Both react at the same moment; their loading states and results line up with the narration.
+- [ ] The frame matches the layout: `desktop` fills it with no margin, rounded corners or frame; `phone` is centered on the flat background; `pair` has both side by side.
+- [ ] For `pair` only: both sides make the same choices and end on the same action, neither does an extra step.
+- [ ] For `pair` only: both react at the same moment; their loading states and results line up with the narration.
 
 ## Narration
 

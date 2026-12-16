@@ -7,6 +7,7 @@ Notable changes to the skill. Format based on [Keep a Changelog](https://keepach
 ### Added
 
 - `references/presentation-model.md`: a default problem-to-solution structure, three questions to answer before the script (audience, what they decide or do, what they remember), seven dimensions (delivery, length, layout, who presents, what is shown, comparison, stage) and two worked examples (5-8 minutes recorded; 30-40 seconds with no voice comparing two alternatives).
+- `scripts/compose.py`: one-side outputs (`--desktop` alone fills the frame, `--phone` alone is centered on the flat background) and `--trim` to override the automatic trim of the x11 strip.
 - Artifacts for who presents: an "In the prototype" script for someone else presenting live, and captions when nobody presents.
 
 ### Changed
@@ -15,6 +16,7 @@ Notable changes to the skill. Format based on [Keep a Changelog](https://keepach
 - Examples in Sync and pacing, "What the prototype needs before capture", the technical-name rule and the instant-loading mistake use the placeholder store (filters, search results, suggestions) instead of internal-product ones.
 - Common mistakes: narrating the click, mixed tenses, presenter and character mixed, script never read aloud.
 - Workflow step 1 is now answering the three questions and setting the dimensions; the intro and the description no longer assume desktop and phone together.
+- Composition is set by the layout (`desktop`, `phone` or `pair`): the "Fixed composition" rule is "Composition by layout" with a table; the mirror rule, "Mismatched sides", the storyboard frames, the review checklist and the recorded-delivery assembly and verification apply to `pair` only; phone-specific rules apply when the layout includes the phone.
 - The teleprompter is only for a presenter who speaks.
 
 ### Removed

@@ -98,7 +98,7 @@ Narration examples:
 ## Storyboard
 
 - One frame per spoken line (a sentence or part of one), with the exact line under it and a label describing the screen.
-- Desktop and phone side by side in prototype frames.
+- Frames follow the layout: one screen for `desktop` or `phone`, both side by side for `pair`.
 - Animated slides get one frame per animation state, on the line where that state enters.
 - Automatic check: the text of all frames, concatenated, equals the script.
 - Images embedded, in a single file that opens offline.
@@ -130,7 +130,7 @@ These apply to the storyboard and to any recorded or rehearsed delivery.
 - **Realistic processing.** Search results or a recommendation load for a believable time (seconds), never instantly. Start it early enough, in the tail of the previous line, that the result is on screen when the narration describes it.
 - **Scroll targets clear sticky headers.** A heading scrolled into view rests below the sticky header and any gradient or fade under it, never beneath.
 - With a field filled in, a short pause before submitting.
-- **Attachments** (photo, document) appear once, centered over both screens blurred and frozen. The image is the same one shown in the field and in the result.
+- **Attachments** (photo, document) appear once, centered over the screen or screens, blurred and frozen. The image is the same one shown in the field and in the result.
 - **Frozen under overlays.** While an overlay or preview covers the screen, the screens behind it are frozen. No action happens underneath: actions wait until it lifts, or happen before it appears.
 - **Pointer:**
   - takes the shape the page would show under it: the hand over a clickable element, the I-beam over a text field, the arrow elsewhere (`cursor.js` reads the element's computed `cursor`);
@@ -142,22 +142,30 @@ These apply to the storyboard and to any recorded or rehearsed delivery.
 - No conspicuous focus ring, tooltip or hover state that is not part of the narration. A tooltip never shows while a popover is open.
 - **On the phone, touch only.** No hover state ever shows: a tap presses (`:active`), nothing else. `record.mjs --mode phone` strips the prototype's `:hover` rules.
 - **Reading beats.** On a screen dense with information (a product page, a confirmation with suggestions), the pointer passes over each piece the viewer should notice (the price, the delivery, each suggestion) and rests a beat on it, as someone reading would. Scroll the phone far enough to show it.
-- **Desktop and phone mirror each other.** Both make the same choices (the same product, the same answer) and end on the same action; neither does a step the other skips.
+- **With `pair`, the two sides mirror each other.** Both make the same choices (the same product, the same answer) and end on the same action; neither does a step the other skips.
 
 ## Prototype capture rules
 
-Non-negotiable for every video that shows a prototype. Use the scripts; do not improvise a capture pipeline.
+Non-negotiable for every video that shows a prototype. Use the scripts; do not improvise a capture pipeline. The phone rules (4, 5 and "On the phone, touch only" in Sync and pacing) apply when the layout includes the phone: `phone` or `pair`.
 
 1. **Continuous video of the real interaction.** The prototype segments are screen video of the live prototype running: typing, clicks, scrolls, page transitions, loading states, all happening in real time. Never build them from screenshots or storyboard frames, and never as a slideshow or pan-and-zoom over stills. The storyboard's still frames are for review only.
 2. **A visible pointer, injected into the page.** Scripted and headless browsers draw no cursor, and the screen grabber is run without one, so the pointer must be part of the page: `scripts/cursor.js` injects a small arrow on desktop and a translucent touch dot on the phone. It glides on eased curves (never jumps) and plays a press animation on every click. Point near a target, never resting on an element with a hover action.
-3. **Fixed composition.** Flat light background (`#F2F3F5` by default). The desktop window and the phone frame sit side by side, vertically centered, filling most of the frame with even margins. The phone has a rounded device frame. **No** extra container, card, border or drop shadow around the screens, and no device mockup beyond the phone frame. Exact proportions:
+3. **Composition by layout.** The layout is `desktop` (default), `phone` or `pair`. The background, when there is one, is flat light (`#F2F3F5` by default). **No** extra container, card, border or drop shadow around the screens, and no device mockup beyond the phone frame, in any layout.
+
+   | Layout | Frame | Record | Compose |
+   |---|---|---|---|
+   | `desktop` | the desktop take fills the frame, 1920x1080 or 2560x1440: no background margin, no rounded corners, no frame | `record.mjs --mode desktop --frame 1080` (or `1440`) | `compose.py --desktop`, which cuts at the marker the raw take starts with |
+   | `phone` | the phone screen, 416x900 at 1080p or 555x1200 at 1440p, with its rounded corners and bezel, centered on the flat background | `record.mjs --mode phone` | `compose.py --phone` |
+   | `pair` | desktop window and phone side by side, vertically centered, filling most of the frame with even margins; the phone has a rounded device frame | `run_pair.sh` | `compose.py --desktop --phone` |
+
+   Exact proportions of `pair`:
 
    | Frame | Desktop window | Phone screen |
    |---|---|---|
    | 1920x1080 | 1336x835 at (50, 122) | 416x900 at (1440, 90) |
    | 2560x1440 | 1781x1113 at (67, 163) | 555x1200 at (1920, 120) |
 
-   The phone slot has the aspect of a 390x844 CSS px screen, so the phone clip is scaled whole, never cropped or stretched. The phone screen's corner radius is 47 px at 1080p (63 at 1440p), the 44 px safe-area corner of the prototype. `scripts/compose.py` produces exactly this. The target look is [assets/reference-frame.png](assets/reference-frame.png), rendered from a neutral placeholder page: match it.
+   The phone slot has the aspect of a 390x844 CSS px screen, so the phone clip is scaled whole, never cropped or stretched. The phone screen's corner radius is 47 px at 1080p (63 at 1440p), the 44 px safe-area corner of the prototype. `scripts/compose.py` produces exactly this. [assets/reference-frame.png](assets/reference-frame.png) is the `pair` look, rendered from a neutral placeholder page: match it.
 4. **The phone is a real phone width.** The phone take shows the prototype in an iframe of exactly 390x844 CSS px (configurable) inside a host page, so it lays out as on a real phone, not at the 500 px Chromium minimum window width. Only the iframe rect is captured. Scenarios drive the prototype through `ctx.app` (a frame locator on the phone), never through `page` (the host).
 5. **Phone safe areas.** The composition rounds the phone screen's corners and draws a bezel, and real phones have a status area and a home indicator. On the phone, keep interactive elements and key content out of the rounded corners (44 px radius) and out of the top (47 px) and bottom (34 px) safe areas. The prototype should honor `env(safe-area-inset-top/bottom)` or the `--safe-area-inset-top` / `--safe-area-inset-bottom` custom properties that the host page sets. `scripts/record.mjs` logs a `SAFE-AREA` warning for every interactive element that touches those zones; fix the prototype (or the scenario) and record again.
 6. **Stop if the environment cannot capture.** Run `scripts/check_env.sh` first. If a virtual display (Xvfb), Chromium with Playwright or ffmpeg is missing, stop and tell the user exactly what is missing and how to install it. Never fall back to stills silently, and never deliver a slideshow as if it were a demo.
@@ -169,8 +177,8 @@ Non-negotiable for every video that shows a prototype. Use the scripts; do not i
 | `scripts/check_env.sh` | verifies Xvfb, ffmpeg, Node, Playwright, Chromium, Pillow; lists what is missing |
 | `scripts/cursor.js` | injectable pointer overlay (arrow, or touch dot inside the phone iframe) and a Node API: glide, click, type, scroll |
 | `scripts/record.mjs` | records one scenario on Xvfb + headed Chromium + ffmpeg (`--mode desktop`, or `phone` through a 390x844 iframe host page with safe-area insets and a safe-area check) |
-| `scripts/run_pair.sh` | records desktop and phone in parallel on the same clock |
-| `scripts/compose.py` | cuts both clips at time zero and composes them on the flat background at 1080p or 1440p |
+| `scripts/run_pair.sh` | records desktop and phone in parallel on the same clock, for `pair` |
+| `scripts/compose.py` | cuts the clips at time zero and composes them for the layout: `pair` (both, side by side on the flat background), `desktop` alone (full frame) or `phone` alone (centered), at 1080p or 1440p |
 | `scripts/scenario-example.mjs` | cue-driven example scenario: open, glide, type, click, wait for load, scroll |
 | `scripts/scenario-slide-example.mjs` | records an animated slide live |
 | `scripts/teleprompter.py` | builds the teleprompter page from the script (`assets/teleprompter.html`): Pace and Voice modes, countdown, mirror |
@@ -197,7 +205,7 @@ Fix these in the prototype, not in the edit:
 - **No cursor:** the pointer was never injected. Use `scripts/cursor.js`.
 - **Phone at the wrong width:** the phone recorded as a 500 px window and downscaled. Use the iframe host that `record.mjs --mode phone` builds.
 - **Content in the safe area:** a button under the status bar or in a rounded corner, cut by the phone frame. Heed the `SAFE-AREA` warnings.
-- **Decorative frames:** a big box, card, border or drop shadow around the screens, or a device mockup. Flat background only.
+- **Decorative frames:** a big box, card, border or drop shadow around the screens, or a device mockup; a margin, rounded corners or bezel around a lone desktop take. Flat background only, and only where the layout has one.
 - **Cursor jumping:** teleporting between targets instead of gliding, or no press animation on clicks.
 - **Resting on hover targets:** the pointer parked on an element that reveals actions, or a path that crosses truncated text and raises a tooltip, or a tooltip over an open popover.
 - **Moving before the line ends:** the screen scrolls, opens or clicks into the next point while the current line is still being said.
@@ -220,7 +228,7 @@ Fix these in the prototype, not in the edit:
 - **Single-word last lines:** a line of slide text that ends with one word, in any build state.
 - **Held-back illustrations:** a slide illustration built piece by piece to wait for distant words, instead of entering complete within about 1 s.
 - **Narration left rough:** a false start, a restart with slightly different words or a long silence inside a line, left in the video because only a contact sheet of line starts was reviewed. Run `split_lines.py` and watch the video at 1x.
-- **Mismatched sides:** desktop picks one thing and the phone another, or one side does an extra step.
+- **Mismatched sides (`pair`):** desktop picks one thing and the phone another, or one side does an extra step.
 - **Narrating the click:** "in the list", "on the card", "I tap", "I click", over an action the screen already shows.
 - **Mixed tenses:** "she will open the cart" beside "she opens", or the stage ("we could", "this would") in the verb instead of once in the framing.
 - **Presenter and character mixed:** "I add it to my cart" inside the story, or "she" in the framing.
@@ -229,7 +237,7 @@ Fix these in the prototype, not in the edit:
 
 ## Watch before handing off
 
-Before handing off, review the full video at 1x, with sound, from start to end, and again as a frame every second (a contact sheet of line starts misses what happens between them). Work through the checklist in [references/review-checklist.md](references/review-checklist.md): contrast, fidelity to the prototype, pointer and touch, overlays, text wrapping, sync, phone and desktop, narration and loudness. Fix at the root (the slide, the prototype, the take), then review again.
+Before handing off, review the full video at 1x, with sound, from start to end, and again as a frame every second (a contact sheet of line starts misses what happens between them). Work through the checklist in [references/review-checklist.md](references/review-checklist.md): contrast, fidelity to the prototype, pointer and touch, overlays, text wrapping, sync, layout, narration and loudness. Fix at the root (the slide, the prototype, the take), then review again.
 
 ## Working mode
 

@@ -17,8 +17,8 @@ skills/product-presentation/
 │   ├── check_env.sh                 # is real capture possible here?
 │   ├── cursor.js                    # injected pointer (arrow / touch dot) + glide, click, type, scroll
 │   ├── record.mjs                   # one scenario -> video (Xvfb + Chromium + ffmpeg; phone = 390x844 iframe host)
-│   ├── run_pair.sh                  # desktop and phone in parallel
-│   ├── compose.py                   # desktop + phone side by side on the flat background
+│   ├── run_pair.sh                  # desktop and phone in parallel (pair)
+│   ├── compose.py                   # pair (side by side on the flat background), desktop alone or phone alone
 │   ├── scenario-example.mjs         # cue-driven example scenario
 │   ├── scenario-slide-example.mjs   # live slide recording
 │   ├── teleprompter.py              # script -> teleprompter page (Pace and Voice modes)
